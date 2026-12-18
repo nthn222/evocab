@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSE VocabMaster | HKDSE L3+ Oxford 3000™ (AmE)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Tesseract.js for OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth UI transitions and subtle scrollbar */
+    body {
+      background: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .card-shadow {
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pulse-soft {
+      animation: pulseSoft 1.8s infinite;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-2 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal (No alert/confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 card-shadow fade-in">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel / 取消</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm / 確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold shadow-md">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">DSE VocabMaster</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Oxford 3000™ (AmE) · HKDSE L3+ 必備詞庫</p>
+        </div>
+      </div>
+
+      <!-- Audio Speed Toggle -->
+      <div class="flex items-center gap-2 bg-slate-100 rounded-xl p-1 text-xs font-semibold">
+        <span class="pl-2 text-slate-500 hidden sm:inline">US Audio:</span>
+        <button id="speed-normal" onclick="setSpeechRate(1.0)" class="px-2.5 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition">1.0x Normal</button>
+        <button id="speed-slow" onclick="setSpeechRate(0.7)" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">0.7x Slow</button>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <nav class="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar">
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+        <span>🏠</span> Dashboard & Practice
+      </button>
+      <button data-tab="weak" onclick="switchTab('weak')" class="nav-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+        <span>➕</span> My Weak & New Words
+      </button>
+      <button data-tab="ocr" onclick="switchTab('ocr')" class="nav-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+        <span>📷</span> OCR Batch Import
+      </button>
+      <button data-tab="bank" onclick="switchTab('bank')" class="nav-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+        <span>📚</span> Word Bank (<span id="nav-word-count">0</span>)
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: DASHBOARD & DAILY PRACTICE ==================== -->
+    <section id="tab-dashboard" class="space-y-6 fade-in">
+
+      <!-- Overview View (Shown when NOT actively in a quiz) -->
+      <div id="dashboard-overview" class="space-y-6">
+        <!-- Hero Card -->
+        <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 rounded-3xl p-6 sm:p-8 text-white card-shadow relative overflow-hidden">
+          <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl"></div>
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-2 max-w-xl">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm">
+                🎯 Daily Personalized Practice · 每日個人化複習
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Ready for today’s 30-word sprint?</h2>
+              <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
+                SM-2 spaced repetition picks the words you’re about to forget. Answer each word correctly <strong>twice in a row (2/2)</strong> to master it for the session!
+              </p>
+              <div class="pt-2 flex flex-wrap items-center gap-3">
+                <button onclick="startDailyQuiz()" class="px-6 py-3.5 rounded-2xl bg-white text-indigo-700 font-bold text-sm sm:text-base shadow-lg hover:bg-indigo-50 active:scale-[0.98] transition flex items-center gap-2">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+                  Start Today’s Quiz (開始測驗)
+                </button>
+                <button onclick="switchTab('weak')" class="px-4 py-3.5 rounded-2xl bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/20 text-white font-semibold text-sm transition">
+                  + Add Confused Word
+                </button>
+              </div>
+            </div>
+
+            <!-- Daily Goal Ring / Progress Box -->
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15 min-w-[200px] text-center">
+              <p class="text-xs uppercase tracking-wider text-indigo-100 font-semibold mb-1">Daily Goal 今日目標</p>
+              <div class="text-4xl font-extrabold" id="dash-daily-progress">0 / 30</div>
+              <div class="w-full h-2.5 bg-white/20 rounded-full mt-3 overflow-hidden">
+                <div id="dash-daily-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p class="text-xs text-indigo-100 mt-2">Est. time: 5–10 mins</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Due Today 到期複習</p>
+            <p id="stat-due" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+            <p class="text-xs text-slate-400 mt-1">Overdue & priority</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Confused 易混淆</p>
+            <p id="stat-confused" class="text-3xl font-extrabold text-rose-600 mt-1">0</p>
+            <p class="text-xs text-slate-400 mt-1">Flagged weak words</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Mastered 已掌握</p>
+            <p id="stat-mastered" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+            <p class="text-xs text-slate-400 mt-1">Interval ≥ 6 days</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Accuracy 整體準確率</p>
+            <p id="stat-accuracy" class="text-3xl font-extrabold text-indigo-600 mt-1">--%</p>
+            <p class="text-xs text-slate-400 mt-1">Target: ~90% retention</p>
+          </div>
+        </div>
+
+        <!-- Info Note -->
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-indigo-900">
+            <strong>Starter Pack Notice:</strong> Pre-loaded with a curated set of <strong>54 essential Oxford 3000™ (American English)</strong> words for HKDSE Level 3+. Add unlimited words via <em>My Weak & New Words</em> or <em>OCR Batch Import</em>.
+          </div>
+          <span class="text-xs font-semibold text-indigo-700 bg-white px-3 py-1.5 rounded-xl border border-indigo-200 whitespace-nowrap self-start sm:self-center">
+            Auto-saved locally ✓
+          </span>
+        </div>
+      </div>
+
+      <!-- Active Quiz Session View -->
+      <div id="quiz-session-view" class="hidden max-w-2xl mx-auto space-y-5 fade-in">
+        <!-- Quiz Top Bar -->
+        <div class="flex items-center justify-between gap-3">
+          <button onclick="exitQuiz()" class="text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1 px-3 py-1.5 rounded-xl hover:bg-slate-200/70 transition">
+            ← Exit Quiz
+          </button>
+          <div class="text-xs sm:text-sm font-bold text-slate-700">
+            Mastered: <span id="quiz-mastered-count" class="text-emerald-600">0</span> / <span id="quiz-total-count">30</span>
+          </div>
+          <div class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700" id="quiz-type-badge">
+            Spelling
+          </div>
+        </div>
+
+        <!-- Overall Session Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Quiz Card -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 card-shadow space-y-6">
+          <!-- Card Meta & 2/2 Streak Indicator -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span id="quiz-pos" class="text-xs font-bold uppercase px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">v.</span>
+              <span id="quiz-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-700">Learning</span>
+            </div>
+            <!-- 2-in-a-row Mastery Streak -->
+            <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+              <span class="text-xs font-semibold text-slate-500">Streak:</span>
+              <div id="streak-dots" class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-full bg-slate-300 border border-slate-400/30"></span>
+                <span class="w-3.5 h-3.5 rounded-full bg-slate-300 border border-slate-400/30"></span>
+              </div>
+              <span id="streak-text" class="text-xs font-bold text-slate-700">0/2</span>
+            </div>
+          </div>
+
+          <!-- Prompt Area -->
+          <div id="quiz-prompt-area" class="space-y-3">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Interaction Area (Spelling / MCQ / Fill-in-the-blank) -->
+          <div id="quiz-input-area" class="space-y-3">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Feedback Panel (Hidden until answered) -->
+          <div id="quiz-feedback" class="hidden rounded-2xl p-5 border space-y-3 fade-in">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h4 id="feedback-title" class="text-base font-extrabold"></h4>
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                  <span id="feedback-word" class="text-xl font-extrabold text-slate-900"></span>
+                  <span id="feedback-ipa" class="text-sm font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg"></span>
+                  <button onclick="speakCurrentQuizWord()" class="p-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition" title="Listen (en-US)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <span id="feedback-srs-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/80 text-slate-700 border border-slate-200 whitespace-nowrap"></span>
+            </div>
+            <div class="text-sm text-slate-700 space-y-1">
+              <p><strong class="text-slate-900">EN:</strong> <span id="feedback-en"></span></p>
+              <p><strong class="text-slate-900">中文:</strong> <span id="feedback-zh"></span></p>
+              <p class="text-xs italic text-slate-600 pt-1" id="feedback-example"></p>
+            </div>
+            <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="w-full mt-2 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+              Next Question → (Enter)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Session Summary View -->
+      <div id="quiz-summary-view" class="hidden max-w-xl mx-auto bg-white rounded-3xl p-8 border border-slate-200 card-shadow text-center space-y-6 fade-in">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+          🎉
+        </div>
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Session Complete! 完成複習！</h2>
+          <p class="text-sm text-slate-500 mt-1">Great job strengthening your HKDSE vocabulary retention.</p>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <p class="text-xs text-slate-500 font-semibold">Words Mastered</p>
+            <p id="sum-mastered" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <p class="text-xs text-slate-500 font-semibold">Accuracy</p>
+            <p id="sum-accuracy" class="text-2xl font-extrabold text-indigo-600 mt-1">0%</p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <p class="text-xs text-slate-500 font-semibold">Attempts</p>
+            <p id="sum-attempts" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+          </div>
+        </div>
+        <button onclick="exitQuiz()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">
+          Back to Dashboard 返回主頁
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: MY WEAK & NEW WORDS ==================== -->
+    <section id="tab-weak" class="hidden space-y-6 fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Single Word Form -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 card-shadow space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Add a Confused or Newly Learnt Word</h2>
+            <p class="text-xs text-slate-500 mt-0.5">新增剛學會或易混淆的生字，系統會立即優先安排複習。</p>
+          </div>
+          <form id="single-word-form" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-bold text-slate-700">English Word *</label>
+                  <button type="button" id="ai-autofill-btn" onclick="autoFillSingleWord(true)" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition">
+                    <span>✨</span> Auto-fill with AI
+                  </button>
+                </div>
+                <input id="add-word" type="text" required placeholder="e.g., ambiguous" oninput="scheduleSingleAutoFill()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+                <p id="ai-single-status" class="hidden text-[11px] font-medium text-indigo-600 mt-1 flex items-center gap-1">
+                  <span class="inline-block w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
+                  AI is generating IPA &amp; bilingual definitions...
+                </p>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Part of Speech</label>
+                <select id="add-pos" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white">
+                  <option value="n.">n. (Noun 名詞)</option>
+                  <option value="v.">v. (Verb 動詞)</option>
+                  <option value="adj.">adj. (Adjective 形容詞)</option>
+                  <option value="adv.">adv. (Adverb 副詞)</option>
+                  <option value="phr.">phr. (Phrase 片語)</option>
+                  <option value="prep.">prep. (Preposition 介詞)</option>
+                  <option value="conj.">conj. (Conjunction 連詞)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">US IPA (Optional)</label>
+              <input id="add-ipa" type="text" placeholder="e.g., /æmˈbɪɡjuəs/" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Traditional Chinese Meaning (中文解釋)</label>
+              <input id="add-zh" type="text" placeholder="e.g., 含糊不清的；模稜兩可的" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">English Definition</label>
+              <input id="add-en" type="text" placeholder="e.g., open to more than one interpretation" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Example Sentence (Optional)</label>
+              <input id="add-example" type="text" placeholder="e.g., The wording of the agreement is ambiguous." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-rose-700 bg-rose-50 px-3 py-2 rounded-xl border border-rose-100 cursor-pointer">
+              <input id="add-priority" type="checkbox" checked class="rounded text-rose-600 focus:ring-rose-500" />
+              Flag as Priority / Confused word (標記為優先複習)
+            </label>
+            <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm">
+              + Save Word to Priority Queue
+            </button>
+          </form>
+        </div>
+
+        <!-- Batch Quick Input -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 card-shadow flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Quick Batch Add (快速批次輸入)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Type or paste words separated by commas or new lines. Great right after reading a DSE past paper!</p>
+            </div>
+            <textarea id="batch-words-input" rows="8" placeholder="affect, effect&#10;complement&#10;compliment&#10;deteriorate&#10;inevitable" class="w-full p-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-mono"></textarea>
+            <button onclick="handleBatchAdd()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+              Batch Add as Confused / Priority Words
+            </button>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-800 leading-relaxed">
+            <strong>Tip for HKDSE:</strong> Batch-added words are immediately tagged as <span class="font-bold">Confused</span> so they jump to the front of your next Daily 30-Word Quiz. You can always fill in their Chinese/English definitions later in the <em>Word Bank</em> tab.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: OCR BATCH IMPORT ==================== -->
+    <section id="tab-ocr" class="hidden space-y-6 fade-in">
+      <div class="bg-white rounded-3xl p-6 border border-slate-200 card-shadow space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">OCR Batch Vocabulary Import (圖片文字辨識批次匯入)</h2>
+          <p class="text-sm text-slate-500 mt-1">Upload a photo of your textbook, reading passage, or worksheet. We’ll extract English words using <strong>Tesseract.js</strong> so you can bulk-import unfamiliar ones.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Upload Image -->
+          <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 hover:border-indigo-400 transition bg-slate-50/70">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-800">Upload Textbook / Article Photo</p>
+              <p class="text-xs text-slate-500 mt-0.5">PNG, JPG, or JPEG</p>
+            </div>
+            <label class="cursor-pointer px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">
+              Choose Image
+              <input id="ocr-file-input" type="file" accept="image/*" class="hidden" onchange="handleOcrImage(event)" />
+            </label>
+            <div id="ocr-progress-wrap" class="hidden w-full max-w-xs space-y-1 pt-2">
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div id="ocr-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all" style="width: 0%"></div>
+              </div>
+              <p id="ocr-status-text" class="text-xs font-medium text-indigo-700">Initializing OCR engine...</p>
+            </div>
+          </div>
+
+          <!-- Raw Text Paste -->
+          <div class="flex flex-col gap-2">
+            <label class="text-xs font-bold text-slate-700">Or Paste Raw English Text Directly (貼上英文文章):</label>
+            <textarea id="ocr-raw-text" rows="5" placeholder="Paste any English passage here and click Extract Words..." class="w-full flex-1 p-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm"></textarea>
+            <button onclick="extractWordsFromRawText()" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
+              Extract Unfamiliar Words (提取生字)
+            </button>
+          </div>
+        </div>
+
+        <!-- Extracted Words Checklist -->
+        <div id="ocr-results-panel" class="hidden border-t border-slate-200 pt-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-sm font-extrabold text-slate-900">
+              Extracted Unique Words (<span id="ocr-found-count">0</span>)
+            </h3>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleAllOcrCheckboxes(true)" class="text-xs font-semibold text-indigo-600 hover:underline">Select All</button>
+              <span class="text-slate-300">|</span>
+              <button onclick="toggleAllOcrCheckboxes(false)" class="text-xs font-semibold text-slate-500 hover:underline">Clear</button>
+            </div>
+          </div>
+          <div id="ocr-words-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-72 overflow-y-auto p-1">
+            <!-- Checkboxes populated dynamically -->
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="ocr-ai-import-btn" onclick="importSelectedOcrWords(true)" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm flex items-center justify-center gap-2">
+              <span>✨</span> AI Generate &amp; Import
+            </button>
+            <button id="ocr-plain-import-btn" onclick="importSelectedOcrWords(false)" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition shadow-sm">
+              Quick Import (No AI)
+            </button>
+            <span id="ocr-ai-status" class="hidden text-xs font-semibold text-indigo-700"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: WORD BANK ==================== -->
+    <section id="tab-bank" class="hidden space-y-5 fade-in">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 card-shadow space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex-1 flex flex-col sm:flex-row gap-3">
+            <input id="bank-search" type="text" oninput="renderWordBank()" placeholder="Search word, Chinese or English meaning..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm" />
+            <select id="bank-filter" onchange="renderWordBank()" class="px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white font-medium">
+              <option value="all">All Status (全部)</option>
+              <option value="new">New (新字)</option>
+              <option value="learning">Learning (學習中)</option>
+              <option value="mastered">Mastered (已掌握)</option>
+              <option value="confused">Confused / Priority (易混淆)</option>
+            </select>
+          </div>
+          <button onclick="confirmResetProgress()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition whitespace-nowrap">
+            Reset All Progress
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                <th class="py-3 pr-3">Word & US IPA</th>
+                <th class="py-3 px-3">Meaning (EN / 中文)</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3">SRS Next Review</th>
+                <th class="py-3 pl-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bank-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+        <p id="bank-empty-msg" class="hidden text-center text-sm text-slate-400 py-8">No words match your current filter.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400">
+    DSE VocabMaster · Built for Hong Kong Senior Form Students (S4–S6) · Data stored locally on your browser.
+  </footer>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <script>
+    // ---------- STORAGE KEYS ----------
+    const STORAGE_KEY = 'hkdse_vocab_master_v1';
+    const DAILY_KEY = 'hkdse_vocab_daily_v1';
+
+    // ---------- PRE-LOADED CURATED OXFORD 3000™ (AmE) HKDSE L3+ STARTER BANK (54 WORDS) ----------
+    const STARTER_WORDS = [
+      { word: "abandon", pos: "v.", ipa: "/əˈbændən/", en: "to leave someone or something completely", zh: "放棄；遺棄", example: "Because of the typhoon, hikers had to abandon the trail." },
+      { word: "absorb", pos: "v.", ipa: "/əbˈzɔːrb/", en: "to take in liquid, gas, or information", zh: "吸收；理解", example: "Plants absorb carbon dioxide from the air." },
+      { word: "accomplish", pos: "v.", ipa: "/əˈkɑːmplɪʃ/", en: "to succeed in doing or completing something", zh: "完成；實現", example: "She worked hard to accomplish her HKDSE goals." },
+      { word: "accurate", pos: "adj.", ipa: "/ˈækjərət/", en: "correct and true in every detail", zh: "準確的；精確的", example: "Please provide accurate data in your report." },
+      { word: "achieve", pos: "v.", ipa: "/əˈtʃiːv/", en: "to succeed in reaching a particular goal", zh: "達成；獲得", example: "Students aim to achieve Level 3 or above in English." },
+      { word: "acknowledge", pos: "v.", ipa: "/əkˈnɑːlɪdʒ/", en: "to accept or admit that something exists or is true", zh: "承認；答謝", example: "He refused to acknowledge his mistake." },
+      { word: "acquire", pos: "v.", ipa: "/əˈkwaɪər/", en: "to gain or obtain something by your own effort", zh: "獲得；學到", example: "It takes time to acquire a new language." },
+      { word: "adapt", pos: "v.", ipa: "/əˈdæpt/", en: "to change your behavior to suit a new situation", zh: "適應；改編", example: "Freshmen need to adapt to university life quickly." },
+      { word: "adequate", pos: "adj.", ipa: "/ˈædɪkwət/", en: "enough or satisfactory for a particular purpose", zh: "足夠的；適當的", example: "Make sure you get adequate sleep before the exam." },
+      { word: "advocate", pos: "v.", ipa: "/ˈædvəkeɪt/", en: "to publicly support a particular plan or idea", zh: "提倡；擁護", example: "Many groups advocate reducing plastic waste." },
+      { word: "affect", pos: "v.", ipa: "/əˈfekt/", en: "to produce a change in someone or something", zh: "影響", example: "Lack of sleep can seriously affect your concentration." },
+      { word: "afford", pos: "v.", ipa: "/əˈfɔːrd/", en: "to have enough money or time for something", zh: "負擔得起", example: "Not every family can afford private tuition." },
+      { word: "alternative", pos: "n.", ipa: "/ɔːlˈtɜːrnətɪv/", en: "a thing you can choose instead of another", zh: "替代品；選擇", example: "Cycling is a healthy alternative to driving." },
+      { word: "analyze", pos: "v.", ipa: "/ˈænəlaɪz/", en: "to examine something in detail to understand it", zh: "分析", example: "We need to analyze the survey results carefully." },
+      { word: "annual", pos: "adj.", ipa: "/ˈænjuəl/", en: "happening once every year", zh: "每年的；年度的", example: "The school holds an annual sports day in November." },
+      { word: "apparent", pos: "adj.", ipa: "/əˈpærənt/", en: "easy to see or understand; obvious", zh: "明顯的；表面上的", example: "It was apparent that she had prepared well." },
+      { word: "appreciate", pos: "v.", ipa: "/əˈpriːʃieɪt/", en: "to recognize the value of someone or something", zh: "欣賞；感激", example: "I really appreciate your helpful advice." },
+      { word: "approach", pos: "n.", ipa: "/əˈproʊtʃ/", en: "a way of dealing with a situation or problem", zh: "方法；途徑", example: "We should take a balanced approach to studying." },
+      { word: "appropriate", pos: "adj.", ipa: "/əˈproʊpriət/", en: "suitable or right for a particular situation", zh: "適當的；合適的", example: "Please wear appropriate clothing for the interview." },
+      { word: "argue", pos: "v.", ipa: "/ˈɑːrɡjuː/", en: "to give reasons why you think something is right", zh: "爭論；主張", example: "Some people argue that homework is excessive." },
+      { word: "assess", pos: "v.", ipa: "/əˈses/", en: "to judge or evaluate the quality or value of something", zh: "評估；評定", example: "Teachers assess students through SBA and exams." },
+      { word: "assume", pos: "v.", ipa: "/əˈsuːm/", en: "to think something is true without proof", zh: "假設；以為", example: "Don't assume the rumor is true without checking." },
+      { word: "atmosphere", pos: "n.", ipa: "/ˈætməsfɪr/", en: "the feeling or mood in a place; gases around Earth", zh: "氣氛；大氣層", example: "The cafe has a warm and relaxing atmosphere." },
+      { word: "attitude", pos: "n.", ipa: "/ˈætɪtuːd/", en: "the way you think and feel about something", zh: "態度", example: "A positive attitude helps you overcome challenges." },
+      { word: "aware", pos: "adj.", ipa: "/əˈwer/", en: "knowing about or realizing something", zh: "意識到的；知道的", example: "Young people are more aware of mental health." },
+      { word: "benefit", pos: "n.", ipa: "/ˈbenɪfɪt/", en: "a helpful or good effect or advantage", zh: "好處；益處", example: "Regular exercise brings huge benefits to health." },
+      { word: "capable", pos: "adj.", ipa: "/ˈkeɪpəbl/", en: "having the ability or qualities to do something", zh: "有能力的", example: "You are fully capable of passing with flying colors." },
+      { word: "challenge", pos: "n.", ipa: "/ˈtʃælɪndʒ/", en: "something new and difficult that requires effort", zh: "挑戰", example: "Time management is a major challenge for students." },
+      { word: "commit", pos: "v.", ipa: "/kəˈmɪt/", en: "to promise or dedicate yourself to something", zh: "致力於；犯(錯)", example: "She decided to commit an hour daily to reading." },
+      { word: "communicate", pos: "v.", ipa: "/kəˈmjuːnɪkeɪt/", en: "to share information, ideas, or feelings", zh: "溝通；交流", example: "Clear English helps you communicate globally." },
+      { word: "compare", pos: "v.", ipa: "/kəmˈper/", en: "to examine how two or more things are similar or different", zh: "比較", example: "The essay asks us to compare two lifestyles." },
+      { word: "concentrate", pos: "v.", ipa: "/ˈkɑːnsntreɪt/", en: "to give all your attention to something", zh: "專心；集中", example: "Turn off notifications so you can concentrate better." },
+      { word: "conclude", pos: "v.", ipa: "/kənˈkluːd/", en: "to decide or judge after thinking carefully", zh: "得出結論；結束", example: "To conclude, recycling benefits our whole city." },
+      { word: "confirm", pos: "v.", ipa: "/kənˈfɜːrm/", en: "to state or show that something is definitely true", zh: "確認；證實", example: "Please confirm your seat by Friday afternoon." },
+      { word: "consequence", pos: "n.", ipa: "/ˈkɑːnsɪkwens/", en: "a result of a particular action or situation", zh: "後果；結果", example: "Every careless decision has a serious consequence." },
+      { word: "considerable", pos: "adj.", ipa: "/kənˈsɪdərəbl/", en: "great in amount, size, or importance", zh: "相當大的；重要的", example: "She made considerable progress in writing." },
+      { word: "consistent", pos: "adj.", ipa: "/kənˈsɪstənt/", en: "always behaving or happening in the same way", zh: "一致的；持續的", example: "Consistent daily practice beats last-minute cramming." },
+      { word: "consume", pos: "v.", ipa: "/kənˈsuːm/", en: "to use fuel, energy, time, or food", zh: "消耗；消費", example: "Old appliances consume too much electricity." },
+      { word: "contribute", pos: "v.", ipa: "/kənˈtrɪbjuːt/", en: "to give something to help achieve a result", zh: "貢獻；導致", example: "Everyone should contribute to the group project." },
+      { word: "convince", pos: "v.", ipa: "/kənˈvɪns/", en: "to make someone believe something is true", zh: "說服；使確信", example: "He tried to convince the panel with strong facts." },
+      { word: "crucial", pos: "adj.", ipa: "/ˈkruːʃl/", en: "extremely important for a result", zh: "關鍵的；至關重要的", example: "Vocabulary is crucial for reading comprehension." },
+      { word: "debate", pos: "n.", ipa: "/dɪˈbeɪt/", en: "a formal discussion expressing opposing views", zh: "辯論；討論", example: "There is a heated debate over AI in schools." },
+      { word: "decline", pos: "v.", ipa: "/dɪˈklaɪn/", en: "to become smaller, fewer, or weaker; to refuse politely", zh: "下降；婉拒", example: "Air pollution can cause tourism to decline." },
+      { word: "demonstrate", pos: "v.", ipa: "/ˈdemənstreɪt/", en: "to show clearly by giving proof or example", zh: "展示；證明", example: "Experiments demonstrate how heat affects metal." },
+      { word: "despite", pos: "prep.", ipa: "/dɪˈspaɪt/", en: "without being affected by something", zh: "儘管；雖然", example: "We went ahead despite the heavy rain." },
+      { word: "determine", pos: "v.", ipa: "/dɪˈtɜːrmɪn/", en: "to control or influence what happens; to find out", zh: "決定；測定", example: "Your effort will determine your final grade." },
+      { word: "distinguish", pos: "v.", ipa: "/dɪˈstɪŋɡwɪʃ/", en: "to recognize the difference between two things", zh: "區分；辨別", example: "It is important to distinguish fact from opinion." },
+      { word: "economic", pos: "adj.", ipa: "/ˌiːkəˈnɑːmɪk/", en: "connected with trade, industry, and money", zh: "經濟的", example: "Tourism is vital to Hong Kong's economic growth." },
+      { word: "effective", pos: "adj.", ipa: "/ɪˈfektɪv/", en: "producing the result that is wanted", zh: "有效的", example: "Spaced repetition is a very effective study method." },
+      { word: "efficient", pos: "adj.", ipa: "/ɪˈfɪʃnt/", en: "working well without wasting time or energy", zh: "高效率的", example: "Public transport in Hong Kong is remarkably efficient." },
+      { word: "emphasize", pos: "v.", ipa: "/ˈemfəsaɪz/", en: "to give special importance to something", zh: "強調", example: "The principal chose to emphasize mutual respect." },
+      { word: "encourage", pos: "v.", ipa: "/ɪnˈkɜːrɪdʒ/", en: "to give someone support, confidence, or hope", zh: "鼓勵", example: "Teachers encourage us to speak English daily." },
+      { word: "environment", pos: "n.", ipa: "/ɪnˈvaɪrənmənt/", en: "the natural world around us", zh: "環境", example: "We must protect the marine environment." },
+      { word: "essential", pos: "adj.", ipa: "/ɪˈsenʃl/", en: "completely necessary and extremely important", zh: "必要的；本質的", example: "Good listening skills are essential for Paper 3." }
+    ];
+
+    // Basic English stop words to filter out during OCR extraction
+    const STOP_WORDS = new Set([
+      "the","be","to","of","and","a","in","that","have","i","it","for","not","on","with","he","as","you","do","at",
+      "this","but","his","by","from","they","we","say","her","she","or","an","will","my","one","all","would","there",
+      "their","what","so","up","out","if","about","who","get","which","go","me","when","make","can","like","time","no",
+      "just","him","know","take","into","your","good","some","could","them","see","other","than","then","now","only",
+      "come","its","over","also","back","after","use","two","how","our","work","well","way","even","new","want","any",
+      "these","give","most","us","is","are","was","were","been","has","had","may","very","such","much","more"
+    ]);
+
+    // ---------- APP STATE ----------
+    let words = [];
+    let speechRate = 1.0;
+    let dailyState = { date: todayStr(), count: 0 };
+
+    // Quiz Session State
+    let quizQueue = [];
+    let quizMasteredIds = new Set();
+    let quizTotalTarget = 0;
+    let quizAttempts = 0;
+    let quizCorrectAttempts = 0;
+    let currentCard = null;
+    let currentQuestionType = 'spelling'; // 'spelling' | 'mcq' | 'fill'
+    let currentAnswered = false;
+
+    // ---------- HELPER FUNCTIONS ----------
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function uid() {
+      return 'w_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'info' ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white';
+      el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-semibold pointer-events-auto fade-in flex items-center justify-between gap-2`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function showConfirm(title, message, onOk) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => { close(); onOk(); };
+    }
+
+    // ---------- SPEECH SYNTHESIS (en-US) ----------
+    function setSpeechRate(rate) {
+      speechRate = rate;
+      const nBtn = document.getElementById('speed-normal');
+      const sBtn = document.getElementById('speed-slow');
+      if (rate === 1.0) {
+        nBtn.className = 'px-2.5 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition';
+        sBtn.className = 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      } else {
+        sBtn.className = 'px-2.5 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition';
+        nBtn.className = 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      }
+      showToast(`US Audio speed: ${rate}x`, 'info');
+    }
+
+    function speakWord(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech synthesis not supported in this browser.', 'error');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = speechRate;
+      const voices = window.speechSynthesis.getVoices();
+      const usVoice = voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) || voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+      if (usVoice) utter.voice = usVoice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakCurrentQuizWord() {
+      if (currentCard) speakWord(currentCard.word);
+    }
+
+    // ---------- GEMINI API: AI AUTO-FILL (STRUCTURED JSON) ----------
+    let singleAutoFillTimer = null;
+    let lastAutoFilledWord = '';
+
+    async function callGeminiVocabAPI(wordList) {
+      const apiKey = ""; // Provided at runtime by the environment
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `You are an experienced Hong Kong HKDSE English teacher.
+For each English word in this list: ${JSON.stringify(wordList)}
+Provide:
+- word: the exact English word (lowercase)
+- pos: standard abbreviation (n., v., adj., adv., prep., conj., or phr.)
+- ipa: American English (General American) IPA enclosed in slashes, e.g. /æmˈbɪɡjuəs/
+- en: concise, clear English definition suitable for S4-S6 students aiming for HKDSE L3+
+- zh: accurate Traditional Chinese meaning (繁體中文)
+- example: one natural HKDSE-level English example sentence using the exact word.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                word: { type: "STRING" },
+                pos: { type: "STRING" },
+                ipa: { type: "STRING" },
+                en: { type: "STRING" },
+                zh: { type: "STRING" },
+                example: { type: "STRING" }
+              },
+              required: ["word", "pos", "ipa", "en", "zh", "example"]
+            }
+          }
+        }
+      };
+
+      // Exponential backoff for reliability
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!jsonText) throw new Error('Empty AI response');
+          return JSON.parse(jsonText);
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          } else {
+            throw err;
+          }
+        }
+      }
+    }
+
+    function scheduleSingleAutoFill() {
+      clearTimeout(singleAutoFillTimer);
+      const val = document.getElementById('add-word').value.trim();
+      if (val.length < 3 || val.toLowerCase() === lastAutoFilledWord.toLowerCase()) return;
+      // Trigger auto-fill after student pauses typing for 900ms
+      singleAutoFillTimer = setTimeout(() => {
+        autoFillSingleWord(false);
+      }, 900);
+    }
+
+    async function autoFillSingleWord(isManualTrigger = false) {
+      const wordInput = document.getElementById('add-word');
+      const rawWord = wordInput.value.trim();
+      if (!rawWord) {
+        if (isManualTrigger) showToast('Please type an English word first.', 'error');
+        return;
+      }
+      if (!isManualTrigger && rawWord.toLowerCase() === lastAutoFilledWord.toLowerCase()) return;
+
+      const statusEl = document.getElementById('ai-single-status');
+      const btn = document.getElementById('ai-autofill-btn');
+      statusEl.classList.remove('hidden');
+      btn.disabled = true;
+
+      try {
+        const data = await callGeminiVocabAPI([rawWord]);
+        const entry = Array.isArray(data) ? data[0] : null;
+        if (entry) {
+          // Only overwrite if user hasn't changed the word to something completely different
+          if (document.getElementById('add-word').value.trim().toLowerCase() === rawWord.toLowerCase()) {
+            const posSelect = document.getElementById('add-pos');
+            const matchedOption = [...posSelect.options].find(o => o.value === entry.pos);
+            if (matchedOption) posSelect.value = entry.pos;
+            document.getElementById('add-ipa').value = entry.ipa || '';
+            document.getElementById('add-zh').value = entry.zh || '';
+            document.getElementById('add-en').value = entry.en || '';
+            document.getElementById('add-example').value = entry.example || '';
+            lastAutoFilledWord = rawWord;
+            showToast(`AI auto-filled "${rawWord}"!`, 'success');
+          }
+        }
+      } catch (err) {
+        console.warn('AI auto-fill unavailable, using manual fallback:', err);
+        if (isManualTrigger) {
+          showToast('AI auto-fill unavailable right now. You can type the definition manually.', 'info');
+        }
+      } finally {
+        statusEl.classList.add('hidden');
+        btn.disabled = false;
+      }
+    }
+
+    // ---------- STORAGE ----------
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          words = JSON.parse(saved);
+        } else {
+          // Initialize with curated Oxford 3000™ starter bank
+          const now = Date.now();
+          words = STARTER_WORDS.map(w => ({
+            id: uid(),
+            word: w.word,
+            pos: w.pos,
+            ipa: w.ipa,
+            en: w.en,
+            zh: w.zh,
+            example: w.example,
+            dateAdded: now,
+            easeFactor: 2.5,
+            interval: 0,
+            repetitions: 0,
+            correctCount: 0,
+            attemptCount: 0,
+            nextReview: now,
+            status: 'new', // 'new' | 'learning' | 'mastered' | 'confused'
+            isPriority: false
+          }));
+          saveData();
+        }
+        const savedDaily = localStorage.getItem(DAILY_KEY);
+        if (savedDaily) {
+          const parsed = JSON.parse(savedDaily);
+          dailyState = parsed.date === todayStr() ? parsed : { date: todayStr(), count: 0 };
+        }
+      } catch (err) {
+        console.error('Error loading localStorage:', err);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+        localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState));
+      } catch (err) {
+        console.error('Error saving localStorage:', err);
+      }
+    }
+
+    // ---------- SM-2 SPACED REPETITION ALGORITHM ----------
+    function updateSRS(wordObj, quality) {
+      // quality: 4 = correct, 1 = wrong
+      const now = Date.now();
+      wordObj.attemptCount = (wordObj.attemptCount || 0) + 1;
+
+      if (quality >= 3) {
+        wordObj.correctCount = (wordObj.correctCount || 0) + 1;
+        if (wordObj.repetitions === 0) {
+          wordObj.interval = 1;
+        } else if (wordObj.repetitions === 1) {
+          wordObj.interval = 3;
+        } else {
+          wordObj.interval = Math.round(wordObj.interval * wordObj.easeFactor);
+        }
+        wordObj.repetitions += 1;
+        wordObj.easeFactor = Math.max(1.3, wordObj.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
+        wordObj.status = wordObj.interval >= 6 ? 'mastered' : 'learning';
+        if (wordObj.interval >= 6) wordObj.isPriority = false;
+      } else {
+        wordObj.repetitions = 0;
+        wordObj.interval = 0;
+        wordObj.easeFactor = Math.max(1.3, wordObj.easeFactor - 0.2);
+        wordObj.status = 'confused';
+        wordObj.isPriority = true;
+      }
+
+      wordObj.nextReview = now + wordObj.interval * 86400000;
+      saveData();
+    }
+
+    // ---------- NAVIGATION & DASHBOARD ----------
+    function switchTab(tabName) {
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2';
+        } else {
+          btn.className = 'nav-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2';
+        }
+      });
+
+      if (tabName === 'dashboard') updateDashboardStats();
+      if (tabName === 'bank') renderWordBank();
+    }
+
+    function updateDashboardStats() {
+      const now = Date.now();
+      const dueCount = words.filter(w => w.nextReview <= now || w.isPriority).length;
+      const confusedCount = words.filter(w => w.status === 'confused' || w.isPriority).length;
+      const masteredCount = words.filter(w => w.status === 'mastered').length;
+
+      let totalAttempts = 0, totalCorrect = 0;
+      words.forEach(w => {
+        totalAttempts += w.attemptCount || 0;
+        totalCorrect += w.correctCount || 0;
+      });
+      const acc = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) + '%' : '--%';
+
+      document.getElementById('nav-word-count').textContent = words.length;
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-confused').textContent = confusedCount;
+      document.getElementById('stat-mastered').textContent = masteredCount;
+      document.getElementById('stat-accuracy').textContent = acc;
+
+      const dCount = Math.min(30, dailyState.count);
+      document.getElementById('dash-daily-progress').textContent = `${dCount} / 30`;
+      document.getElementById('dash-daily-bar').style.width = `${(dCount / 30) * 100}%`;
+    }
+
+    // ---------- DAILY QUIZ (30 WORDS, 2-IN-A-ROW MASTERY, 3 QUESTION TYPES) ----------
+    function startDailyQuiz() {
+      if (words.length === 0) {
+        showToast('Your word bank is empty! Add some words first.', 'error');
+        return;
+      }
+
+      const now = Date.now();
+      // Prioritize: Confused/Priority -> Overdue -> Learning -> New -> Mastered
+      const sorted = [...words].sort((a, b) => {
+        const score = w => {
+          if (w.status === 'confused' || w.isPriority) return 0;
+          if (w.nextReview <= now && w.status !== 'new') return 1;
+          if (w.status === 'learning') return 2;
+          if (w.status === 'new') return 3;
+          return 4;
+        };
+        return score(a) - score(b) || a.nextReview - b.nextReview;
+      });
+
+      const selected = sorted.slice(0, 30);
+      quizQueue = selected.map(w => ({ ...w, sessionStreak: 0 }));
+      quizMasteredIds = new Set();
+      quizTotalTarget = selected.length;
+      quizAttempts = 0;
+      quizCorrectAttempts = 0;
+
+      document.getElementById('dashboard-overview').classList.add('hidden');
+      document.getElementById('quiz-summary-view').classList.add('hidden');
+      document.getElementById('quiz-session-view').classList.remove('hidden');
+      document.getElementById('quiz-total-count').textContent = quizTotalTarget;
+
+      nextQuizQuestion();
+    }
+
+    function exitQuiz() {
+      document.getElementById('quiz-session-view').classList.add('hidden');
+      document.getElementById('quiz-summary-view').classList.add('hidden');
+      document.getElementById('dashboard-overview').classList.remove('hidden');
+      updateDashboardStats();
+    }
+
+    function pickQuestionType(wordObj) {
+      const types = ['mcq', 'spelling'];
+      if (wordObj.example && wordObj.example.toLowerCase().includes(wordObj.word.toLowerCase())) {
+        types.push('fill');
+      }
+      // If streak is 0, favor MCQ or Fill; if streak is 1, encourage Spelling or Fill
+      if (wordObj.sessionStreak === 1 && Math.random() < 0.65) {
+        return 'spelling';
+      }
+      return types[Math.floor(Math.random() * types.length)];
+    }
+
+    function nextQuizQuestion() {
+      if (quizQueue.length === 0) {
+        // Show Summary
+        document.getElementById('quiz-session-view').classList.add('hidden');
+        document.getElementById('quiz-summary-view').classList.remove('hidden');
+        document.getElementById('sum-mastered').textContent = quizMasteredIds.size;
+        document.getElementById('sum-attempts').textContent = quizAttempts;
+        document.getElementById('sum-accuracy').textContent = quizAttempts > 0 ? Math.round((quizCorrectAttempts / quizAttempts) * 100) + '%' : '100%';
+        updateDashboardStats();
+        return;
+      }
+
+      currentAnswered = false;
+      currentCard = quizQueue.shift();
+      currentQuestionType = pickQuestionType(currentCard);
+
+      // Update Progress Header
+      const masteredCount = quizMasteredIds.size;
+      document.getElementById('quiz-mastered-count').textContent = masteredCount;
+      document.getElementById('quiz-progress-bar').style.width = `${(masteredCount / quizTotalTarget) * 100}%`;
+
+      const typeLabels = { spelling: 'Spelling 拼寫', mcq: 'Multiple Choice 選擇', fill: 'Fill in Blank 填充' };
+      document.getElementById('quiz-type-badge').textContent = typeLabels[currentQuestionType];
+      document.getElementById('quiz-pos').textContent = currentCard.pos || 'word';
+
+      const statusBadge = document.getElementById('quiz-status-badge');
+      const statusMap = {
+        new: ['New 新字', 'bg-blue-100 text-blue-700'],
+        learning: ['Learning 學習中', 'bg-amber-100 text-amber-700'],
+        confused: ['Confused 易混淆', 'bg-rose-100 text-rose-700'],
+        mastered: ['Review 溫習', 'bg-emerald-100 text-emerald-700']
+      };
+      const [sText, sClass] = statusMap[currentCard.status] || statusMap.new;
+      statusBadge.textContent = sText;
+      statusBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-lg ${sClass}`;
+
+      renderStreakDots(currentCard.sessionStreak);
+
+      // Hide feedback
+      document.getElementById('quiz-feedback').classList.add('hidden');
+
+      const promptEl = document.getElementById('quiz-prompt-area');
+      const inputEl = document.getElementById('quiz-input-area');
+
+      const zhText = currentCard.zh || '(No Chinese note yet)';
+      const enText = currentCard.en || '(Self-added word — recall its spelling!)';
+
+      if (currentQuestionType === 'spelling') {
+        const clue = currentCard.word[0].toUpperCase() + ' ' + '_ '.repeat(Math.max(1, currentCard.word.length - 1)).trim();
+        promptEl.innerHTML = `
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Type the exact English word:</p>
+          <p class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">${zhText}</p>
+          <p class="text-sm text-slate-600">${enText}</p>
+          <div class="inline-flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl font-mono text-sm font-bold text-slate-700">
+            Clue: ${clue} (${currentCard.word.length} letters)
+          </div>
+        `;
+        inputEl.innerHTML = `
+          <form onsubmit="handleSpellingSubmit(event)" class="flex flex-col sm:flex-row gap-2.5">
+            <input id="spelling-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type your answer..." class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none text-base font-semibold" />
+            <button type="submit" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm">
+              Check ✓
+            </button>
+          </form>
+        `;
+        setTimeout(() => document.getElementById('spelling-input')?.focus(), 50);
+      } else if (currentQuestionType === 'mcq') {
+        // Generate 3 distractors
+        const pool = words.filter(w => w.word.toLowerCase() !== currentCard.word.toLowerCase());
+        const distractors = pool.sort(() => Math.random() - 0.5).slice(0, 3).map(w => w.word);
+        const options = [...distractors, currentCard.word].sort(() => Math.random() - 0.5);
+
+        promptEl.innerHTML = `
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Choose the matching English word:</p>
+          <p class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">${zhText}</p>
+          <p class="text-sm text-slate-600">${enText}</p>
+        `;
+        inputEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${options.map(opt => `
+              <button onclick="handleMcqAnswer('${opt.replace(/'/g, "\\'")}', this)" class="mcq-btn text-left px-4 py-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-slate-800 transition text-sm sm:text-base">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        // Fill-in-the-blank
+        const regex = new RegExp(`\\b${currentCard.word}\\b`, 'gi');
+        const blanked = currentCard.example.replace(regex, '___________');
+        promptEl.innerHTML = `
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Fill in the blank with the correct word:</p>
+          <p class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            "${blanked}"
+          </p>
+          <p class="text-xs text-slate-500">Hint: ${zhText} (${currentCard.word[0]}..., ${currentCard.word.length} letters)</p>
+        `;
+        inputEl.innerHTML = `
+          <form onsubmit="handleSpellingSubmit(event)" class="flex flex-col sm:flex-row gap-2.5">
+            <input id="spelling-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type the missing word..." class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none text-base font-semibold" />
+            <button type="submit" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm">
+              Check ✓
+            </button>
+          </form>
+        `;
+        setTimeout(() => document.getElementById('spelling-input')?.focus(), 50);
+      }
+    }
+
+    function renderStreakDots(streak) {
+      const dots = document.getElementById('streak-dots');
+      const text = document.getElementById('streak-text');
+      dots.innerHTML = [0, 1].map(i =>
+        i < streak
+          ? `<span class="w-3.5 h-3.5 rounded-full bg-emerald-500 border border-emerald-600/30 shadow-sm"></span>`
+          : `<span class="w-3.5 h-3.5 rounded-full bg-slate-300 border border-slate-400/30"></span>`
+      ).join('');
+      text.textContent = streak >= 2 ? 'Complete! ✓' : `${streak}/2`;
+    }
+
+    function handleSpellingSubmit(e) {
+      e.preventDefault();
+      if (currentAnswered) return;
+      const input = document.getElementById('spelling-input');
+      const val = input.value.trim().toLowerCase();
+      if (!val) return;
+      const isCorrect = val === currentCard.word.toLowerCase();
+      processAnswer(isCorrect, val);
+    }
+
+    function handleMcqAnswer(chosen, btnEl) {
+      if (currentAnswered) return;
+      const isCorrect = chosen.toLowerCase() === currentCard.word.toLowerCase();
+      document.querySelectorAll('.mcq-btn').forEach(b => {
+        b.disabled = true;
+        if (b.textContent.trim().toLowerCase() === currentCard.word.toLowerCase()) {
+          b.className = 'mcq-btn text-left px-4 py-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-emerald-800 text-sm sm:text-base';
+        }
+      });
+      if (!isCorrect && btnEl) {
+        btnEl.className = 'mcq-btn text-left px-4 py-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 font-bold text-rose-800 text-sm sm:text-base';
+      }
+      processAnswer(isCorrect, chosen);
+    }
+
+    function processAnswer(isCorrect) {
+      currentAnswered = true;
+      quizAttempts += 1;
+
+      const repoWord = words.find(w => w.id === currentCard.id);
+      const fb = document.getElementById('quiz-feedback');
+      const fbTitle = document.getElementById('feedback-title');
+
+      if (isCorrect) {
+        quizCorrectAttempts += 1;
+        currentCard.sessionStreak += 1;
+        renderStreakDots(currentCard.sessionStreak);
+
+        if (currentCard.sessionStreak >= 2) {
+          quizMasteredIds.add(currentCard.id);
+          dailyState.count += 1;
+          if (repoWord) updateSRS(repoWord, 4);
+          fbTitle.textContent = '🎉 Mastered for this session! (2/2)';
+        } else {
+          // Re-queue to verify 2nd time in a row
+          const insertIdx = Math.min(quizQueue.length, 2 + Math.floor(Math.random() * 2));
+          quizQueue.splice(insertIdx, 0, currentCard);
+          fbTitle.textContent = '✅ Correct! Answer once more in a row to complete (1/2).';
+        }
+
+        fb.className = 'rounded-2xl p-5 border border-emerald-200 bg-emerald-50 space-y-3 fade-in';
+        fbTitle.className = 'text-base font-extrabold text-emerald-800';
+      } else {
+        currentCard.sessionStreak = 0;
+        renderStreakDots(0);
+        // Re-queue soon
+        const insertIdx = Math.min(quizQueue.length, 1 + Math.floor(Math.random() * 2));
+        quizQueue.splice(insertIdx, 0, currentCard);
+        if (repoWord) updateSRS(repoWord, 1);
+
+        fb.className = 'rounded-2xl p-5 border border-rose-200 bg-rose-50 space-y-3 fade-in';
+        fbTitle.className = 'text-base font-extrabold text-rose-800';
+        fbTitle.textContent = '❌ Not quite — Streak reset to 0/2. We’ll ask you again soon!';
+      }
+
+      document.getElementById('feedback-word').textContent = currentCard.word;
+      document.getElementById('feedback-ipa').textContent = currentCard.ipa || '/—/';
+      document.getElementById('feedback-en').textContent = currentCard.en || '—';
+      document.getElementById('feedback-zh').textContent = currentCard.zh || '—';
+      document.getElementById('feedback-example').textContent = currentCard.example ? `“${currentCard.example}”` : '';
+
+      const nextDays = repoWord ? repoWord.interval : 0;
+      document.getElementById('feedback-srs-badge').textContent = nextDays > 0 ? `Next review: ${nextDays}d` : 'Review again soon';
+
+      fb.classList.remove('hidden');
+      speakWord(currentCard.word);
+      saveData();
+    }
+
+    // ---------- TAB 2: ADD WEAK / NEW WORDS ----------
+    document.getElementById('single-word-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const rawWord = document.getElementById('add-word').value.trim();
+      if (!rawWord) return;
+
+      const existing = words.find(w => w.word.toLowerCase() === rawWord.toLowerCase());
+      if (existing) {
+        existing.isPriority = true;
+        existing.status = 'confused';
+        existing.nextReview = Date.now();
+        saveData();
+        showToast(`"${rawWord}" already exists — flagged as Confused & Priority!`, 'info');
+        e.target.reset();
+        return;
+      }
+
+      const newObj = {
+        id: uid(),
+        word: rawWord,
+        pos: document.getElementById('add-pos').value,
+        ipa: document.getElementById('add-ipa').value.trim(),
+        zh: document.getElementById('add-zh').value.trim(),
+        en: document.getElementById('add-en').value.trim(),
+        example: document.getElementById('add-example').value.trim(),
+        dateAdded: Date.now(),
+        easeFactor: 2.5,
+        interval: 0,
+        repetitions: 0,
+        correctCount: 0,
+        attemptCount: 0,
+        nextReview: Date.now(),
+        status: document.getElementById('add-priority').checked ? 'confused' : 'new',
+        isPriority: document.getElementById('add-priority').checked
+      };
+
+      words.unshift(newObj);
+      saveData();
+      updateDashboardStats();
+      e.target.reset();
+      showToast(`Added "${rawWord}" to your priority word bank!`);
+    });
+
+    function handleBatchAdd() {
+      const raw = document.getElementById('batch-words-input').value;
+      const items = raw.split(/[\n,;]+/).map(s => s.trim()).filter(s => s.length > 1);
+      if (items.length === 0) {
+        showToast('Please type at least one word.', 'error');
+        return;
+      }
+      let added = 0;
+      const now = Date.now();
+      items.forEach(item => {
+        const exists = words.some(w => w.word.toLowerCase() === item.toLowerCase());
+        if (!exists) {
+          words.unshift({
+            id: uid(),
+            word: item,
+            pos: 'word',
+            ipa: '',
+            zh: '',
+            en: '',
+            example: '',
+            dateAdded: now,
+            easeFactor: 2.5,
+            interval: 0,
+            repetitions: 0,
+            correctCount: 0,
+            attemptCount: 0,
+            nextReview: now,
+            status: 'confused',
+            isPriority: true
+          });
+          added++;
+        }
+      });
+      saveData();
+      updateDashboardStats();
+      document.getElementById('batch-words-input').value = '';
+      showToast(`Batch added ${added} new priority word(s)!`);
+    }
+
+    // ---------- TAB 3: OCR BATCH IMPORT ----------
+    async function handleOcrImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const wrap = document.getElementById('ocr-progress-wrap');
+      const bar = document.getElementById('ocr-progress-bar');
+      const status = document.getElementById('ocr-status-text');
+      wrap.classList.remove('hidden');
+      bar.style.width = '5%';
+      status.textContent = 'Scanning image with Tesseract OCR...';
+
+      try {
+        const result = await Tesseract.recognize(file, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round(m.progress * 100);
+              bar.style.width = pct + '%';
+              status.textContent = `Recognizing text... ${pct}%`;
+            }
+          }
+        });
+        document.getElementById('ocr-raw-text').value = result.data.text;
+        status.textContent = 'Done! Review extracted words below.';
+        extractWordsFromRawText();
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'OCR failed. Try a clearer image or paste text.';
+        showToast('OCR error. Please try again.', 'error');
+      }
+    }
+
+    function extractWordsFromRawText() {
+      const text = document.getElementById('ocr-raw-text').value;
+      const matches = text.toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
+      const existingSet = new Set(words.map(w => w.word.toLowerCase()));
+      const unique = [...new Set(matches)].filter(w => !STOP_WORDS.has(w) && !existingSet.has(w)).sort();
+
+      const panel = document.getElementById('ocr-results-panel');
+      const grid = document.getElementById('ocr-words-grid');
+      document.getElementById('ocr-found-count').textContent = unique.length;
+
+      if (unique.length === 0) {
+        grid.innerHTML = `<p class="col-span-full text-xs text-slate-500">No new unfamiliar words found (all words may already be in your Word Bank or filtered stop words).</p>`;
+      } else {
+        grid.innerHTML = unique.map(w => `
+          <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-sm font-medium text-slate-800">
+            <input type="checkbox" value="${w}" checked class="ocr-cb rounded text-indigo-600 focus:ring-indigo-500" />
+            <span class="truncate">${w}</span>
+          </label>
+        `).join('');
+      }
+      panel.classList.remove('hidden');
+    }
+
+    function toggleAllOcrCheckboxes(checked) {
+      document.querySelectorAll('.ocr-cb').forEach(cb => cb.checked = checked);
+    }
+
+    async function importSelectedOcrWords(useAI = true) {
+      const selected = [...document.querySelectorAll('.ocr-cb:checked')].map(cb => cb.value);
+      if (selected.length === 0) {
+        showToast('No words selected.', 'error');
+        return;
+      }
+
+      const aiBtn = document.getElementById('ocr-ai-import-btn');
+      const plainBtn = document.getElementById('ocr-plain-import-btn');
+      const statusEl = document.getElementById('ocr-ai-status');
+      let aiMap = {};
+
+      if (useAI) {
+        aiBtn.disabled = true;
+        plainBtn.disabled = true;
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = `Generating IPA & bilingual meanings for ${selected.length} word(s)...`;
+        try {
+          const results = await callGeminiVocabAPI(selected);
+          if (Array.isArray(results)) {
+            results.forEach(item => {
+              if (item && item.word) aiMap[item.word.toLowerCase()] = item;
+            });
+          }
+          showToast(`AI generated details for ${Object.keys(aiMap).length} word(s)!`, 'success');
+        } catch (err) {
+          console.warn('AI batch generation failed, falling back to plain import:', err);
+          showToast('AI unavailable — importing words without definitions (you can edit later).', 'info');
+        } finally {
+          aiBtn.disabled = false;
+          plainBtn.disabled = false;
+          statusEl.classList.add('hidden');
+        }
+      }
+
+      const now = Date.now();
+      selected.forEach(w => {
+        if (!words.some(item => item.word.toLowerCase() === w.toLowerCase())) {
+          const meta = aiMap[w.toLowerCase()] || {};
+          words.unshift({
+            id: uid(),
+            word: w,
+            pos: meta.pos || 'word',
+            ipa: meta.ipa || '',
+            zh: meta.zh || '',
+            en: meta.en || '',
+            example: meta.example || '',
+            dateAdded: now,
+            easeFactor: 2.5,
+            interval: 0,
+            repetitions: 0,
+            correctCount: 0,
+            attemptCount: 0,
+            nextReview: now,
+            status: 'new',
+            isPriority: true
+          });
+        }
+      });
+      saveData();
+      updateDashboardStats();
+      showToast(`Imported ${selected.length} word(s) into your repository!`);
+      document.getElementById('ocr-results-panel').classList.add('hidden');
+    }
+
+    // ---------- TAB 4: WORD BANK ----------
+    function renderWordBank() {
+      const q = document.getElementById('bank-search').value.trim().toLowerCase();
+      const filter = document.getElementById('bank-filter').value;
+      const tbody = document.getElementById('bank-table-body');
+      const emptyMsg = document.getElementById('bank-empty-msg');
+
+      const filtered = words.filter(w => {
+        const matchFilter = filter === 'all' || w.status === filter || (filter === 'confused' && w.isPriority);
+        const matchQuery = !q ||
+          w.word.toLowerCase().includes(q) ||
+          (w.zh || '').toLowerCase().includes(q) ||
+          (w.en || '').toLowerCase().includes(q);
+        return matchFilter && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      const badgeMap = {
+        new: 'bg-blue-100 text-blue-700',
+        learning: 'bg-amber-100 text-amber-700',
+        mastered: 'bg-emerald-100 text-emerald-700',
+        confused: 'bg-rose-100 text-rose-700'
+      };
+
+      tbody.innerHTML = filtered.map(w => {
+        const dueDate = w.nextReview <= Date.now() ? 'Due Now' : new Date(w.nextReview).toLocaleDateString('en-HK', { month: 'short', day: 'numeric' });
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 pr-3 align-top">
+              <div class="flex items-center gap-2">
+                <button onclick="speakWord('${w.word.replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition" title="Listen (en-US)">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                </button>
+                <div>
+                  <div class="font-bold text-slate-900">${w.word} <span class="text-xs font-normal text-slate-400">${w.pos || ''}</span></div>
+                  <div class="text-xs font-mono text-indigo-600">${w.ipa || ''}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 align-top text-xs sm:text-sm">
+              <div class="font-medium text-slate-800">${w.zh || '<span class="text-slate-300">—</span>'}</div>
+              <div class="text-slate-500 text-xs mt-0.5">${w.en || ''}</div>
+            </td>
+            <td class="py-3 px-3 align-top">
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg capitalize ${badgeMap[w.status] || badgeMap.new}">
+                ${w.status}
+              </span>
+            </td>
+            <td class="py-3 px-3 align-top text-xs font-semibold text-slate-600 whitespace-nowrap">
+              ${dueDate}
+              <div class="text-[11px] font-normal text-slate-400">Int: ${w.interval}d</div>
+            </td>
+            <td class="py-3 pl-3 align-top text-right whitespace-nowrap space-x-1">
+              <button onclick="toggleConfused('${w.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${w.isPriority ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-600 hover:bg-slate-100'}" title="Toggle Priority/Confused">
+                ${w.isPriority ? '★ Priority' : '☆ Flag'}
+              </button>
+              <button onclick="deleteWord('${w.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                Delete
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleConfused(id) {
+      const w = words.find(x => x.id === id);
+      if (!w) return;
+      w.isPriority = !w.isPriority;
+      w.status = w.isPriority ? 'confused' : (w.interval >= 6 ? 'mastered' : 'learning');
+      saveData();
+      renderWordBank();
+      updateDashboardStats();
+    }
+
+    function deleteWord(id) {
+      showConfirm('Delete Word', 'Remove this word from your personal word bank?', () => {
+        words = words.filter(x => x.id !== id);
+        saveData();
+        renderWordBank();
+        updateDashboardStats();
+        showToast('Word deleted.', 'info');
+      });
+    }
+
+    function confirmResetProgress() {
+      showConfirm(
+        'Reset All Progress',
+        'This will reset your SRS intervals and daily goal back to the starter Oxford 3000™ bank. Continue?',
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(DAILY_KEY);
+          loadData();
+          renderWordBank();
+          updateDashboardStats();
+          showToast('All progress has been reset.', 'info');
+        }
+      );
+    }
+
+    // ---------- KEYBOARD SHORTCUT ----------
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && currentAnswered && !document.getElementById('quiz-session-view').classList.contains('hidden')) {
+        e.preventDefault();
+        nextQuizQuestion();
+      }
+    });
+
+    // ---------- INIT ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      updateDashboardStats();
+      // Pre-load voices for Web Speech API
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
